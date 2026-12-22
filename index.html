@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slipmat DJ mixer</title>
+<meta name="claude:search" content="A DJ app in the browser. Pick your own songs, press one button, and it plans the order, matches the speed and mixes them like a DJ, with effects, mashups and jump points if you want to join in. Dark maroon screen with two mirrored waveforms in coral and sky blue. Also known as an automix tool, beatmatching app or virtual DJ deck.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b0a17;--deep:#1b050d;--line:#5a2438;--ink:#fff1e8;--dim:#d9b0b4;--a:#ff6d4f;--b:#93d9ff;--big:"Big Shoulders Display","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--big);font-weight:800;line-height:1.05}h1{font-size:32px}h2{font-size:28px}
+button,select,input[type=text],input[type=number],.file{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:var(--ink);background:#44152a;border:1px solid #74344c;border-radius:10px;min-height:44px;padding:8px 14px}
+button,.file{cursor:pointer}button:hover,.file:hover{background:#571d37}button:disabled{opacity:.45;cursor:default}
+.main{background:var(--ink);color:#2b0a17;border-color:var(--ink)}.main:hover{background:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#2b0a17}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.grow{flex:1}.dim{color:var(--dim)}.small{font-size:14px}
+[hidden]{display:none!important}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:44px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--track,#74344c)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--track,#74344c)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:34px;margin-top:-13px;border-radius:7px;background:var(--ink);border:0;box-shadow:0 2px 0 #0006}
+input[type=range]::-moz-range-thumb{width:22px;height:34px;border-radius:7px;background:var(--ink);border:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>header{padding-block:14px}header .file{display:inline-flex;align-items:center;position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.file:focus-within{outline:3px solid #fff}</style>
+<header class="wrap row"><h1 class="grow">Slipmat</h1>
+<button id="rec">Record mix</button><label class="file main">Add songs<input id="files" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus"></label><claude-header></claude-header></header>
+
+<style>
+#stage{background:var(--deep)}.lane{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:end;padding-block:12px}.lane.b{align-items:start}
+.lane h3{font:800 clamp(24px,4vw,36px)/1.05 var(--big);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a h3,.a .num{color:var(--a)}.b h3,.b .num{color:var(--b)}
+.num{font:800 24px/1.1 var(--big);text-align:right;white-space:nowrap}.lane p{font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.over{display:block;width:100%;height:38px;cursor:pointer;touch-action:pan-y}#wave{display:block;width:100%;height:clamp(200px,32vh,300px)}
+#say{padding-top:14px;font-weight:600;font-size:18px}#why{min-height:44px;padding-bottom:6px}
+</style>
+<section id="stage" aria-label="Mix"><div class="wrap lane a"><div><p id="role0">&nbsp;</p><h3 id="t0">Loading a song</h3></div><div><p id="k0">&nbsp;</p><div class="num" id="n0"></div></div></div>
+<div class="wrap"><canvas class="over" id="o0" title="Click to jump. The flags mark where the song mixes in and out."></canvas></div>
+<canvas id="wave" role="img" aria-label="Both songs scrolling past the play line with their beats lined up"></canvas>
+<div class="wrap"><canvas class="over" id="o1" title="Click to jump. The flags mark where the song mixes in and out."></canvas></div>
+<div class="wrap lane b"><div><h3 id="t1">Finding the next one</h3><p id="role1">&nbsp;</p></div><div><div class="num" id="n1"></div><p id="k1">&nbsp;</p></div></div></section>
+
+<style>
+#desk{padding-block:6px 22px}.blend{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}.blend b:first-child{color:var(--a)}.blend b:last-child{color:var(--b)}
+#blend{--track:linear-gradient(90deg,var(--a),var(--b))}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 40px;margin-top:16px;align-items:start}.cols h2{font-size:24px;margin-bottom:10px}
+#play{font-size:20px;min-height:56px;padding-inline:26px;min-width:170px}#go button{min-height:56px}.chips{display:flex;flex-wrap:wrap;gap:8px}#about{margin:10px 0 14px;min-height:42px}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pads button{min-height:56px;padding:6px 4px;background:#5d1c38;border-color:#8c3e58}.pads button:active{background:var(--a);color:#1b050d}
+.pads+.tempo{margin-top:20px}.tempo .row{margin-top:8px}
+.tempo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center}#bpm{font:800 66px/1 var(--big);font-variant-numeric:tabular-nums;min-width:2.2em}
+.tempo .row{grid-column:1/-1}label.f{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="desk" class="wrap" aria-label="Controls"><p id="say" role="status">Getting ready.</p><p id="why" class="dim small"></p>
+<div class="row" id="go"><button id="play" class="main">DJ my songs</button><button id="mix">Next song now</button><button id="shuffle">Shuffle smartly</button><button id="autofin" hidden>Finish it for me</button></div>
+<div class="blend"><b>Top</b><input id="blend" type="range" min="0" max="1" step=".002" value="0" aria-label="Blend between the top and bottom song"><b>Bottom</b></div>
+<div class="cols"><div><h2>How should it mix?</h2><div class="chips" id="modes"></div><p id="about" class="dim small"></p><label class="f">The night<select id="night"></select></label></div>
+<div><h2>Join in</h2><div class="pads" id="pads"></div>
+<div class="tempo"><div><div id="bpm">120</div><div class="small dim" id="pct">BPM</div></div><input id="tempo" type="range" min="60" max="190" step=".1" value="120" aria-label="Speed in BPM"><div class="row"><button id="dn" aria-label="One BPM slower">Slower</button><button id="up" aria-label="One BPM faster">Faster</button><button id="natural">Original speed</button></div></div></div></div></section>
+
+<style>
+#hands{background:#38101f;border-block:1px solid var(--line)}#hands summary{cursor:pointer;font:800 24px/1.1 var(--big);padding-block:16px}
+#pro{padding-bottom:18px;align-items:end}#pro .f{flex:0 1 180px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 34px;padding-bottom:22px}.two h3{font:800 22px/1.1 var(--big)}.two>div:first-child h3{color:var(--a)}.two>div:last-child h3{color:var(--b)}
+.eq{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;column-gap:10px;font-size:15px}.two .row{margin-top:10px;gap:8px}.two .row span{flex:0 0 100%;font-size:14px;color:var(--dim)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<details id="hands"><summary class="wrap">All the DJ controls</summary><div class="wrap"><div class="row" id="pro"><label class="f">Technique<select id="style"><option value="auto">Choose for me</option></select></label>
+<label class="f">Length<select id="len"><option value="0">Choose for me</option><option value="8">8 beats</option><option value="16">16 beats</option><option value="32">32 beats</option><option value="64">64 beats</option></select></label><label class="f">Volume<input id="vol" type="range" min="0" max="1" step=".01" value=".85"></label>
+<button id="auto" aria-pressed="true">Auto-mix</button><button id="mash" aria-pressed="true">Mashups</button><button id="matchkeys" aria-pressed="true">Match keys</button><button id="keylock" aria-pressed="true">Keep pitch</button><button id="hold" aria-pressed="false">Hold this BPM</button></div></div><div class="wrap two" id="panels"></div></details>
+
+<style>
+#shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px;padding-block:28px 40px;align-items:start}#shelf h2{margin-bottom:12px}
+.song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}
+.song b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song small{display:block;font-size:14px;color:var(--dim)}.song.on b{color:var(--ink)}.song.on small{color:var(--ink)}
+.song .row{gap:6px;flex-wrap:nowrap}.song button{padding:6px 12px}.fit{font-weight:700;color:var(--ink)}
+.empty{padding:14px 0;color:var(--dim)}#q{flex:1 1 150px}#vibe{flex:1 1 220px}.song a{color:var(--ink);font-weight:600}.pick{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;cursor:pointer;min-height:44px}.pick input{width:22px;height:22px;accent-color:var(--a);margin:0}.song.off b,.song.off small{opacity:.5}#drop{border:2px dashed #74344c;border-radius:12px;padding:16px;margin-top:18px;color:var(--dim)}
+body.drag #drop{border-color:var(--ink);color:var(--ink)}
+@media(max-width:860px){#shelf{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="shelf" class="wrap"><div><h2>Your songs</h2><div class="row"><input id="q" type="text" placeholder="Search" aria-label="Search your songs"><select id="sort" aria-label="Sort songs"><option value="fit">Best next first</option><option value="bpm">By BPM</option><option value="energy">By energy</option><option value="title">By title</option></select><button id="nodemo">Remove demos</button></div>
+<p class="small dim" style="margin-top:10px" id="picked"></p><div id="lib"></div><div id="drop">Drop audio files anywhere on this page: MP3, M4A, WAV or FLAC. They stay in this browser and are never uploaded. Streaming apps such as Spotify don’t hand out files, so use songs you’ve bought, got free from the artist, or made.</div></div>
+<div><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">Coming up</h2><button id="order">Plan again</button><button id="clearq">Clear</button></div><div id="queue"></div>
+<h2 style="margin:30px 0 4px">Songs worth getting</h2><p class="small dim" id="gethow"></p><form id="ask" class="row" hidden style="margin-block:10px"><input id="vibe" type="text" class="grow" maxlength="300" placeholder="Describe the vibe: Bollywood to house, roof party" aria-label="Describe the vibe you want"><button id="askgo">Ask the DJ</button></form><p id="asksay" class="small" role="status"></p><div id="get"></div></div></main>
+
+<script src="analyse.js"></script><script src="skill.js"></script><script src="brain.js"></script><script src="engine.js"></script><script src="demo.js"></script><script src="app.js"></script>
+</body></html>
