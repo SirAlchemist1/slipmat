@@ -56,3 +56,7 @@ The mixing rules draw on a study of 1,557 real DJ sets ([Kim et al., ISMIR 2020]
 - There is no separate headphone preview.
 - The **Ask the DJ** box only appears when Slipmat runs inside Claude.
 - Playing music in public may need a licence where you live.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and share it however you like, as long as you keep the copyright notice. It covers the code, not the music you play with it.
